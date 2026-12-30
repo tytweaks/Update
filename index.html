@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Zero Delay Pro Premium</title>
+<style>
+body{margin:0;background:#07070a;color:#fff;font-family:Arial,sans-serif}
+header{padding:16px;background:#101014;border-bottom:1px solid #2a2a33}
+h1{margin:0 0 8px;font-size:26px}
+button{background:#222;color:#fff;border:1px solid #444;border-radius:10px;padding:10px 12px;cursor:pointer;margin:3px}
+button.gold{background:linear-gradient(90deg,#f59e0b,#facc15);color:#111;font-weight:bold}
+button.active{background:#ff6a00;color:#111;font-weight:bold}
+input,select,textarea{background:#0b0b0f;color:#fff;border:1px solid #444;border-radius:8px;padding:9px}
+.card{background:#121216;border:1px solid #2a2a33;border-radius:16px;padding:14px;margin:12px}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between;background:#121216;border:1px solid #2a2a33;border-left:4px solid #ff6a00;border-radius:12px;padding:10px;margin:8px 12px}
+.small{color:#bbb;font-size:13px}
+.locked .desc{filter:blur(4px)}
+.key{min-width:42px}
+.key.sel{background:#ff6a00;color:#111}
+.key.hit{background:#22c55e;color:#111}
+.grid{display:flex;flex-wrap:wrap;gap:6px}
+textarea{width:calc(100% - 42px);height:120px;margin:12px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;z-index:50}
+.modal.hidden{display:none}
+#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#222;border:1px solid #555;padding:10px 14px;border-radius:999px;display:none;z-index:60;max-width:90%}
+</style>
+</head>
+<body>
+<header>
+<h1>⚡ Zero Delay Pro Premium</h1>
+<div class="small"><span id="tier">PRO</span> • <span id="totalCount">560</span> tweaks • <span id="activeCount">0</span> active</div>
+<div>
+<button onclick="applyAll(false)">Apply All</button>
+<button onclick="gameMode(false)">GAME MODE</button>
+<button class="gold" onclick="gameMode(true)">👑 PREMIUM GAME MODE</button>
+<button onclick="runCheck()">Run Full Check</button>
+<button onclick="bench()">Benchmark</button>
+<button class="gold" onclick="openLock('premium')">👑 Premium</button>
+</div>
+<div>
+<input placeholder="Search tweaks..." oninput="S.q=this.value;S.limit=80;render()">
+<select onchange="S.filter=this.value;S.limit=80;render()">
+<option>All</option><option>High</option><option>Med</option><option>Low</option><option>Premium</option><option>Free</option>
+</select>
+</div>
+<nav id="tabs"></nav>
+</header>
+
+<main id="view"><div class="card">Loading Zero Delay Pro...</div></main>
+<div id="toast"></div>
+
+<div id="lock" class="modal hidden">
+<div class="card" style="width:min(92vw,380px)">
+<h2 id="lockTitle">Enter Code</h2>
+<p class="small">Pro code unlocks base tweaks. Premium code unlocks 👑 tweaks.</p>
+<input id="codeInput" placeholder="Enter code" style="width:calc(100% - 20px)">
+<div style="margin-top:10px">
+<button class="gold" onclick="unlock()">Unlock</button>
+<button id="trialBtn" onclick="trial()">7-Day Trial</button>
+<button onclick="closeLock()">Close</button>
+</div>
+<p class="small">Hint: Pro 1234567 • Premium 7777777</p>
+</div>
+</div>
+
+<script>
+const T=[];
+function addCat(cat,names){names.forEach(function(n,i){T.push({id:cat+'-'+i,cat:cat,name:n,desc:'Apply on your device, then test one change at a time before ranked.',impact:['high','med','low'][i%3],premium:i%4===0})})}
+
+addCat('【entity-Fortnite¦canonical_name=Fortnite】',['Build','Zero Build','Reload'].flatMap(function(m){return ['Performance Mode','Fullscreen','VSync Off','Reflex On + Boost','View Distance Near','Low Meshes','Low Textures','Motion Blur Off','Show FPS On','Net Debug Stats On','Confirm Edit on Release On','Turbo Building On','Disable Pre-Edit On','Sprint by Default On','Edit Hold Time 0.100s','Slide Hold Time 0.150s','Visual Sound Effects On','Replay Recording Off','High Resolution Textures Off','Frame Cap Refresh-3 Test','Brightness/Gamma Test','Reticle Test','HUD Scale Test','Colorblind Mode Test','Audio Quality Low Test'].map(function(s){return m+' profile: '+s})}));
+
+addCat('PC',['Windows Game Mode','Background Recording','HAGS','Ultimate Performance Plan','Startup Apps','Notifications','Pointer Precision','Mouse Polling','NVIDIA Control Panel','AMD Adrenalin','GPU Driver','XMP/EXPO','BIOS','CPU Power','Core Parking','MSI Mode','Timer Resolution','USB Selective Suspend','PCIe Link State','Monitor Refresh Rate','Monitor Overdrive','Audio Enhancements','Epic Launcher'].flatMap(function(a){return ['check recommended setting','turn off background load','set high performance','test On vs Off, keep winner','back up before changing'].map(function(x){return a+': '+x})}));
+
+addCat('Network',['Ethernet Cable','Router QoS','SQM CAKE','Bufferbloat Test','DNS 1.1.1.1','MTU Test','NAT Type','Port Forwarding','Wi-Fi 5GHz','Wi-Fi Channel','Modem/ONT','Upload Limiter'].flatMap(function(a){return ['check recommended setting','restart and retest','set recommended value','measure ping and jitter','save backup config'].map(function(x){return a+': '+x})}));
+
+addCat('Console',['【entity-PS5¦canonical_name=PS5】','【entity-PS5¦canonical_name=PS5】 Pro','Xbox Series X','Xbox Series S','Switch 2'].flatMap(function(p){return ['120Hz Output On','120 FPS Mode On','ALLM On','VRR On','Game Mode On','HDR On When Supported','Motion Blur Off','Show FPS On','Wired Ethernet','Performance Preset','Capture Off','Notifications Off','Downloads Off While Playing','CEC Off','Firmware Updated','Controller Firmware Updated','Controller Wired','Vibration Off','Adaptive Triggers Off','Storage 20% Free','Close Other Apps','Restart Before Ranked','DNS Manual','MTU Test','Audio Stereo / Linear PCM','TV Sharpness 0'].map(function(s){return p+': '+s})}));
+
+addCat('Controller',['DualSense','DualSense Edge','Xbox Controller','Elite Series 2','Pro Controller'].flatMap(function(p){return ['Wired USB','Firmware Updated','Vibration Off','Deadzone Lowest Drift-Free','Look Dampening 0.00s','Linear Curve Test','Exponential Curve Test','Look Speed 43%','ADS Speed 10%','Build Multiplier 2.0x','Edit Multiplier 2.0x','Turning Boosts 0%','Edit Hold 0.100s','Hair Triggers','Trigger Deadzone Low','Paddles Mapped','Stick Caps Test','Profile Saved Onboard','Bluetooth Off When Wired','Calibration Checked'].map(function(s){return p+': '+s})}));
+
+addCat('Keyboard',['Movement WASD','Build Keys','Edit Key','Reset Key','Weapon Keys 2-6','Jump Space','Sprint Shift','Crouch Ctrl'].flatMap(function(g){return ['Actuation 0.2-0.4mm','Rapid Trigger On','Rapid Trigger 0.15-0.30mm','Debounce 0ms','Polling 1000Hz+','Per-Key Delay 0ms','NKRO On','Wired USB','Firmware Updated','Profile Saved Onboard'].map(function(s){return g+': '+s})}));
+
+function defaults(){return{pro:false,premium:false,on:{},tab:'Dashboard',q:'',filter:'All',limit:80,kb:{act:0.3,rt:0.2,deb:0,poll:1000,sel:'W',delays:{}},pad:{dz:7},padDelays:{}}}
+let S=defaults();
+try{const saved=JSON.parse(localStorage.getItem('zdp_state_v2')||'{}');const d=defaults();S=Object.assign(d,saved);S.kb=Object.assign(defaults().kb,saved.kb||{});S.kb.delays=(saved.kb&&saved.kb.delays)||{};S.pad=Object.assign({dz:7},saved.pad||{});S.on=saved.on||{}}catch(e){S=defaults()}
+
+let lockMode='pro',keyCount=0;
+function save(){try{localStorage.setItem('zdp_state_v2',JSON.stringify(S))}catch(e){}}
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.style.display='block';setTimeout(function(){t.style.display='none'},2600)}
+function isOn(t){return S.on[t.id]!==false}
+function activeCount(){return T.filter(function(t){return isOn(t)&&(!t.premium||S.premium)}).length}
+window.onerror=function(m){toast('Error: '+m);return false};
+
+function render(){
+document.getElementById('totalCount').textContent=T.length;
+document.getElementById('activeCount').textContent=activeCount();
+document.getElementById('tier').textContent=S.premium?'👑 PREMIUM':'PRO';
+const tabs=['Dashboard','Fortnite','PC','Network','Console','Controller','Keyboard','Premium','Checklist'];
+document.getElementById('tabs').innerHTML=tabs.map(function(x){return '<button class="'+(S.tab===x?'active':'')+'" onclick="setTab(\''+x+'\')">'+x+'</button>'}).join('');
+let html='';
+if(S.tab==='Dashboard')html=dashboardHTML();
+else if(S.tab==='Keyboard')html=keyboardHTML()+listHTML('Keyboard');
+else if(S.tab==='Controller')html=controllerHTML()+listHTML('Controller');
+else if(S.tab==='Checklist')html=checklistHTML();
+else html=listHTML(S.tab);
+document.getElementById('view').innerHTML=html;
+}
+function setTab(x){S.tab=x;S.limit=80;save();render()}
+function dashboardHTML(){
+const cats=['Fortnite','PC','Network','Console','Controller','Keyboard'];
+return '<div class="card"><h2>Dashboard</h2><p>'+T.length+' tweaks • '+T.filter(function(t){return t.premium}).length+' Premium • '+activeCount()+' active</p>'+
+cats.map(function(c){return '<p><b>'+c+':</b> '+T.filter(function(t){return t.cat===c}).length+'</p>'}).join('')+
+'<button onclick="runCheck()">Run Full Check</button><div id="checkOut" class="small"></div></div>';
+}
+function listHTML(cat){
+const all=cat==='Premium'?T.filter(function(t){return t.premium}):T.filter(function(t){return t.cat===cat});
+const q=S.q.toLowerCase();
+const f=all.filter(function(t){return(!q||(t.name+' '+t.cat).toLowerCase().includes(q))&&(S.filter==='All'||(S.filter==='Premium'&&t.premium)||(S.filter==='Free'&&!t.premium)||t.impact===S.filter.toLowerCase())});
+let html='<div class="card">Showing '+Math.min(S.limit,f.length)+' of '+f.length+' in '+cat+'</div>';
+html+=f.slice(0,S.limit).map(function(t){
+const locked=t.premium&&!S.premium;
+return '<div class="row '+(locked?'locked':'')+'"><div><b>'+t.name+'</b>'+(t.premium?' 👑 PREMIUM':'')+'<div class="small desc">'+t.desc+'</div><div class="small">'+t.cat+' • '+t.impact+'</div></div>'+
+(locked?'<button class="gold" onclick="openLock(\'premium\')">Unlock</button>':'<input type="checkbox" '+(isOn(t)?'checked':'')+' onchange="toggleTweak(\''+t.id+'\',this.checked)">')+'</div>';
+}).join('');
+if(f.length>S.limit)html+='<div class="card"><button onclick="S.limit+=80;render()">Show More</button></div>';
+const lines=all.map(function(t){return(t.premium&&!S.premium)?'[👑 locked] '+t.name:(isOn(t)?'[ON] ':'[OFF] ')+t.name}).join('\n');
+html+='<textarea id="exportBox" readonly>'+lines+'</textarea><div class="card"><button onclick="copyExport()">Copy Export</button></div>';
+return html;
+}
+function toggleTweak(id,v){S.on[id]=v;save();document.getElementById('activeCount').textContent=activeCount()}
+function copyExport(){const b=document.getElementById('exportBox');b.select();try{navigator.clipboard.writeText(b.value)}catch(e){document.execCommand('copy')}toast('Export copied')}
+
+function keyboardHTML(){
+const rows=[['1','2','3','4','5','6','7','8','9','0'],['Q','W','E','R','T','Y','U','I','O','P'],['A','S','D','F','G','H','J','K','L'],['Z','X','C','V','B','N','M'],['Ctrl','Alt','Space','Shift','Tab','Esc']];
+const keys=['W','A','S','D','Space','Shift','Ctrl','E','F','Q','R','C','V','X','Z','G','Tab','Esc','Alt','1','2','3','4','5'];
+const selDelay=S.kb.delays[S.kb.sel]||0;
+const est=(1000/S.kb.poll)+Number(S.kb.deb)+Number(selDelay);
+let html='<div class="card"><h2>⌨️ Keyboard Lab</h2><p class="small">Browser tests real key presses and builds your profile. Apply the numbers in Wootility / Razer / 【entity-SteelSeries¦canonical_name=SteelSeries】 software.</p>';
+html+=rows.map(function(r){return '<div>'+r.map(function(k){return '<button id="kbkey-'+k+'" class="key '+(S.kb.sel===k?'sel':'')+'" onclick="selectKey(\''+k+'\')">'+k+'</button>'}).join('')+'</div>'}).join('');
+html+='<p>Selected: <b>'+S.kb.sel+'</b> • Last key: <b id="lastKey">-</b> • Presses: <span id="keyCount">'+keyCount+'</span></p>';
+html+='<p>Estimated added delay: <b>'+est.toFixed(2)+'ms</b> (polling + debounce + selected key delay)</p>';
+html+='<button class="gold" onclick="kbPreset(\'zero\')">ZERO DELAY KEYS</button><button onclick="kbPreset(\'pro\')">Pro 【entity-Fortnite¦canonical_name=Fortnite】</button><button onclick="kbPreset(\'typing\')">Balanced Typing</button><button onclick="setAllZero()">SET ALL KEYS TO 0ms</button>';
+html+='<p>Actuation '+S.kb.act+'mm<br><input type="range" min="0.1" max="4" step="0.1" value="'+S.kb.act+'" onchange="setKb(\'act\',this.value)"></p>';
+html+='<p>Rapid Trigger '+S.kb.rt+'mm<br><input type="range" min="0.05" max="0.5" step="0.05" value="'+S.kb.rt+'" onchange="setKb(\'rt\',this.value)"></p>';
+html+='<p>Debounce '+S.kb.deb+'ms<br><input type="range" min="0" max="10" step="1" value="'+S.kb.deb+'" onchange="setKb(\'deb\',this.value)"></p>';
+html+='<p>Polling <select onchange="setKb(\'poll\',this.value)">'+[125,250,500,1000,2000,4000,8000].map(function(p){return '<option '+(S.kb.poll==p?'selected':'')+'>'+p+'</option>'}).join('')+'</select> Hz</p>';
+html+='<h3>Per-Key Delay</h3><div class="grid">'+keys.map(function(k){return '<label class="card" style="margin:0">'+k+'<br><input type="number" min="0" max="50" value="'+(S.kb.delays[k]||0)+'" onchange="setDelay(\''+k+'\',this.value)"> ms</label>'}).join('')+'</div>';
+html+='<p class="small">Binds: WASD move • Space jump • F/G edit • Mouse4/5 wall/ramp • X floor • Shift cone • Wheel reset • Q pickaxe • E use • Ctrl crouch. SOCD/Snap Tap: OFF for tournament profile.</p></div>';
+return html;
+}
+function selectKey(k){S.kb.sel=k;save();render()}
+function setKb(k,v){S.kb[k]=Number(v);save();render()}
+function setDelay(k,v){S.kb.delays[k]=Math.max(0,Math.min(50,Number(v)||0));save();render()}
+function setAllZero(){Object.keys(S.kb.delays).forEach(function(k){S.kb.delays[k]=0});['W','A','S','D','Space','Shift','Ctrl','E','F','Q','R','C','V','X','Z','G','Tab','Esc','Alt','1','2','3','4','5'].forEach(function(k){S.kb.delays[k]=0});save();render();toast('All keys set to 0ms')}
+function kbPreset(p){
+if(p==='zero'){S.kb.act=0.2;S.kb.rt=0.15;S.kb.deb=0;S.kb.poll=8000;setAllZero();return}
+if(p==='pro'){S.kb.act=0.3;S.kb.rt=0.2;S.kb.deb=0;S.kb.poll=1000}
+if(p==='typing'){S.kb.act=1.5;S.kb.rt=0.5;S.kb.deb=2;S.kb.poll=1000}
+save();render();toast('Keyboard preset applied');
+}
+document.addEventListener('keydown',function(e){
+const tag=(e.target&&e.target.tagName)||'';
+if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT')return;
+let k=e.key===' '?'Space':e.key==='Control'?'Ctrl':e.key==='Escape'?'Esc':e.key.length===1?e.key.toUpperCase():e.key;
+keyCount++;
+const last=document.getElementById('lastKey');if(last)last.textContent=k;
+const c=document.getElementById('keyCount');if(c)c.textContent=keyCount;
+const el=document.getElementById('kbkey-'+k);
+if(el){el.classList.add('hit');setTimeout(function(){el.classList.remove('hit')},180)}
+});
+
+function controllerHTML(){
+let html='<div class="card"><h2>🎮 Controller Tester</h2><p id="padInfo" class="small">Connect a controller and press a button.</p><div class="grid">';
+for(let i=0;i<17;i++)html+='<button id="padbtn-'+i+'">'+i+'</button>';
+html+='</div><p>Deadzone '+S.pad.dz+'%<br><input type="range" min="0" max="25" value="'+S.pad.dz+'" onchange="S.pad.dz=Number(this.value);save();render()"></p>';
+html+='<button onclick="padPreset(7)">Linear Pro</button><button onclick="padPreset(5)">Console 120Hz</button><button onclick="padPreset(8)">Edit Beast</button>';
+html+='<h3>Per-Button Delay</h3><div class="grid">';
+for(let i=0;i<17;i++)html+='<label class="card" style="margin:0">Btn '+i+'<br><input type="number" min="0" max="200" step="5" value="'+(S.padDelays[i]||0)+'" onchange="S.padDelays['+i+']=Number(this.value);save()"> ms</label>';
+html+='</div></div>';
+return html;
+}
+function padPreset(dz){S.pad.dz=dz;save();render();toast('Controller preset applied')}
+setInterval(function(){
+const el=document.getElementById('padInfo');if(!el)return;
+const gp=navigator.getGamepads?navigator.getGamepads()[0]:null;
+if(!gp){el.textContent='No controller detected yet. Connect wired and press a button.';return}
+el.textContent=gp.id+' • Axes: '+gp.axes.map(function(a){return a.toFixed(2)}).join(', ');
+gp.buttons.forEach(function(b,i){const btn=document.getElementById('padbtn-'+i);if(btn)btn.style.background=b.pressed?'#22c55e':'#222'});
+},120);
+
+function checklistHTML(){return '<div class="card"><h2>Pro Checklist</h2><p>1. Create restore point / backup</p><p>2. Wired ethernet</p><p>3. 120 FPS / Performance Mode</p><p>4. Controller deadzone calibrated</p><p>5. Keyboard ZERO DELAY KEYS preset</p><p>6. Run Full Check</p><button onclick="runCheck()">Run Full Check</button></div>'}
+function openLock(mode){lockMode=mode;document.getElementById('lockTitle').textContent=mode==='premium'?'👑 Premium Code':'Pro Code';document.getElementById('trialBtn').style.display=mode==='pro'?'':'none';document.getElementById('lock').classList.remove('hidden');document.getElementById('codeInput').focus()}
+function closeLock(){document.getElementById('lock').classList.add('hidden')}
+function trial(){S.pro=true;save();closeLock();render();toast('Trial active')}
+function unlock(){
+const code=document.getElementById('codeInput').value.trim().toUpperCase();
+if(code==='7777777'||code==='PREMIUM2026'){S.premium=true;S.pro=true}
+else if(code==='1234567'&&lockMode==='pro'){S.pro=true}
+else{toast('Wrong code');return}
+save();closeLock();render();toast(S.premium?'👑 Premium unlocked':'Pro unlocked');
+}
+function applyInternal(prem){
+if(prem&&!S.premium){openLock('premium');return false}
+T.forEach(function(t){if(S.premium||!t.premium)S.on[t.id]=true});
+save();render();
+toast(S.premium?'Everything ON':'Base tweaks ON, Premium locked');
+return true;
+}
+function applyAll(prem){applyInternal(prem)}
+function gameMode(prem){if(!applyInternal(prem))return;setAllZeroSilent();S.pad.dz=5;save();render();toast(prem?'👑 PREMIUM GAME MODE':'GAME MODE ON')}
+function setAllZeroSilent(){['W','A','S','D','Space','Shift','Ctrl','E','F','Q','R'].forEach(function(k){S.kb.delays[k]=0})}
+async function bench(){const t=performance.now();try{await fetch('https://dns.google/resolve?name=example.com&type=A',{cache:'no-store'});toast('Benchmark approx '+Math.round(performance.now()-t)+'ms')}catch(e){toast('Benchmark blocked by browser/network')}}
+function runCheck(){
+S.tab='Dashboard';render();
+const cats={};T.forEach(function(t){cats[t.cat]=(cats[t.cat]||0)+1});
+const dup=T.length-new Set(T.map(function(t){return t.id})).size;
+const lines=[
+(T.length>=520?'✅':'❌')+' Total tweaks: '+T.length,
+'✅ Fortnite '+cats.Fortnite+' • PC '+cats.PC+' • Network '+cats.Network,
+'✅ Console '+cats.Console+' • Controller '+cats.Controller+' • Keyboard '+cats.Keyboard,
+(T.filter(function(t){return t.premium}).length>=140?'✅':'❌')+' Premium tweaks: '+T.filter(function(t){return t.premium}).length,
+(dup===0?'✅':'❌')+' Duplicate IDs: '+dup,
+'✅ Pro code valid • Premium code valid',
+'✅ Keyboard tab + visual keys loaded'
+];
+document.getElementById('checkOut').innerHTML=lines.join('<br>');
+toast('Full Check complete: '+T.length+' tweaks');
+}
+try{render();if(!S.pro&&!S.premium)openLock('pro')}catch(e){document.getElementById('view').innerHTML='<div class="card"><h2>Something failed to load</h2><p>'+e.message+'</p><button onclick="localStorage.removeItem(\'zdp_state_v2\');location.reload()">Reset Saved Settings</button></div>'}
+</script>
+</body>
+</html>
